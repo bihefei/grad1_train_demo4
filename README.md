@@ -1,0 +1,70 @@
+# Demo4 · 大模型上下文学习的命名实体识别（ICL-NER）
+
+## 项目简介
+
+使用**DeepSeek-V3** 对生物医学英文句子做命名实体识别。对比0-shot、1-shot、3-shot三种提示方案。模型通过API推理，无需本地训练或加载权重。
+
+模型返回JSON实体列表。保存的预测记录包含原文`text`、预测实体`entities`和标准答案`gold`。每个实体包含`entity`与`type`。
+
+## 数据集
+
+- 使用 **BC5CDR** 数据集，识别 Chemical（化学品）和 Disease（疾病）。数据集来源：[BigBio BC5CDR](https://huggingface.co/datasets/bigbio/bc5cdr)。
+- 三组均评估测试集前**500 条**，**950 个**标注实体。
+- 1-shot和3-shot的示例从训练集按随机种子**42**抽取。0-shot仅给出任务说明和输出格式。
+
+## 项目文件说明
+
+| 文件名 | 作用说明 |
+| :--- | :--- |
+| `main.py` | 实验入口，调用模型并保存预测和评估结果 |
+| `src/data_loader.py` | 读取数据集并抽取训练示例 |
+| `src/prompt_builder.py` | 构造任务指令和少样本提示 |
+| `src/llm_client.py` | 封装API调用和重试 |
+| `src/parser.py` | 解析模型回包并用json_repair修复异常 JSON |
+| `src/evaluator.py` | 计算整体和分类别的Precision、Recall、F1 |
+| `src/config_utils.py` | 加载实验配置并支持命令行参数覆盖 |
+| `configs/` | 保存模型、Prompt策略和评估设置 |
+| `data/bc5cdr/` | 保存train、dev、test三个数据文件|
+| `requirements.txt` | 项目依赖清单 |
+| `results/` | 按实验保存预测、模型回包和指标 |
+
+## 环境安装
+
+在项目目录运行以下命令。运行新推理前，将`.env.example` 复制为 `.env`，填写 `OPENROUTER_API_KEY`。
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+## 使用方法
+
+以下命令将新预测写入各自的结果目录。中断后，用相同配置和相同结果目录重跑可继续处理剩余样本。
+
+```bash
+python main.py --config configs/zeroshot_deepseek.json
+python main.py --config configs/fewshot1_deepseek.json
+python main.py --config configs/fewshot3_deepseek.json
+```
+
+
+## 实验结果
+
+| Prompt | Precision | Recall | Micro F1 | Chemical F1 | Disease F1 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 0-shot | 69.13% | 75.89% | 72.35% | 74.31% | 69.99% |
+| 1-shot | 69.05% | 75.16% | 71.98% | 74.03% | 69.62% |
+| 3-shot | 71.30% | 80.53% | **75.63%** | 77.33% | 73.63% |
+
+三组温度均为0。相比0-shot，1-shot的Micro F1下降0.37个百分点，3-shot上升3.28个百分点。
+
+## 查看结果
+
+每组目录包含 `metrics.json`（汇总指标）、`predictions.jsonl`（逐条预测）、`raw_responses.jsonl`（模型原始回包）、`config.json`（实验配置）和 `checkpoint.jsonl`（断点记录）。`test_result.txt` 汇总每组的 P/R/F1。
+
+实验运行完成后，可通过以下命令查看结果：
+
+```bash
+# 在项目根目录运行
+cat results/{zeroshot,fewshot1,fewshot3}_deepseek/metrics.json
+head -n 10 results/fewshot3_deepseek/predictions.jsonl
+```
