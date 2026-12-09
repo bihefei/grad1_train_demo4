@@ -73,13 +73,11 @@ def main():
     print("实验配置:", ConfigUtils.summarize(cfg))
     print("=" * 60)
 
-    # 示例从train、考题从test，互不重叠
-    loader = NERDataLoader(cfg["data_dir"], seed=cfg["seed"])
-    examples = (loader.sample_few_shots(cfg["num_shots"])
-                if cfg["prompt_strategy"] == "fewshot" else [])
+    loader = NERDataLoader(cfg["data_dir"])
+    num_shots = cfg["num_shots"] if cfg["prompt_strategy"] == "fewshot" else 0
     test_data = loader.load_split(cfg["eval_split"])[:cfg["sample_size"]]
     print(f"评估集: {cfg['eval_split']} 前 {len(test_data)} 条 | "
-          f"few-shot 示例: {len(examples)} 条")
+          f"few-shot 示例: {num_shots} 条")
 
     builder = PromptBuilder()
     client = LLMClient(cfg)
@@ -103,7 +101,7 @@ def main():
         completed = {row["id"]: row["raw"] for row in map(json.loads, f)}
         missing = [sample for sample in test_data if sample["id"] not in completed]
         def predict(sample):
-            return sample["id"], client.call(builder.build_messages(sample["text"], examples))
+            return sample["id"], client.call(builder.build_messages(sample["text"], num_shots))
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             for i, (sample_id, raw) in enumerate(pool.map(predict, missing), len(completed) + 1):
                 f.write(json.dumps({"id": sample_id, "raw": raw}, ensure_ascii=False) + "\n")

@@ -1,11 +1,23 @@
-import json
-
 from .data_loader import VALID_TYPES
+
+
+# 挑选few-shot示例，包含Chemical和Disease两类实体，句子短、标注清晰
+FEW_SHOT_PROMPTS = [
+    'Text: Angioedema due to ACE inhibitors : common and inadequately diagnosed .\n'
+    'Answer: {"entities": [{"entity": "Angioedema", "type": "Disease"}, '
+    '{"entity": "ACE inhibitors", "type": "Chemical"}]}',
+    'Text: Warfarin - induced artery calcification is accelerated by growth and vitamin D .\n'
+    'Answer: {"entities": [{"entity": "Warfarin", "type": "Chemical"}, '
+    '{"entity": "artery calcification", "type": "Disease"}, '
+    '{"entity": "vitamin D", "type": "Chemical"}]}',
+    'Text: Effect of fucoidan treatment on collagenase - induced intracerebral hemorrhage in rats .\n'
+    'Answer: {"entities": [{"entity": "fucoidan", "type": "Chemical"}, '
+    '{"entity": "intracerebral hemorrhage", "type": "Disease"}]}',
+]
 
 
 class PromptBuilder:
     """把任务和示例拼成messages"""
-
 
     def build_system_prompt(self):
         type_list = " and ".join(f"'{t}'" for t in VALID_TYPES)
@@ -24,33 +36,21 @@ class PromptBuilder:
         ]
         return "\n".join(rules)
 
-    def _format_example(self, sample):
-        """把一个样本转成few-shot示例文本。entity文本原样保留"""
-        block = {"entities": [
-            {"entity": e["entity"], "type": e["type"]}
-            for e in sample["entities"]
-            if e.get("type") in VALID_TYPES
-        ]}
-        return (
-            f"Text: {sample['text']}\n"
-            f"Answer: {json.dumps(block, ensure_ascii=False)}"
-        )
-
-    def build_user_prompt(self, text, examples=None):
+    def build_user_prompt(self, text, num_shots=0):
         """构造user消息"""
         parts = []
-        if examples:
+        if num_shots > 0:
             parts.append("Here are some examples. Follow the same format:\n")
-            for i, ex in enumerate(examples, 1):
-                parts.append(f"[Example {i}]\n{self._format_example(ex)}\n")
+            for i, ex in enumerate(FEW_SHOT_PROMPTS[:num_shots], 1):
+                parts.append(f"[Example {i}]\n{ex}\n")
             parts.append("Now do the same for the following text.\n")
         parts.append(f"Text: {text}")
         parts.append("Answer:")
         return "\n".join(parts)
 
-    def build_messages(self, text, examples=None):
+    def build_messages(self, text, num_shots=0):
         """返回 OpenAI 格式的 messages 列表。"""
         return [
             {"role": "system", "content": self.build_system_prompt()},
-            {"role": "user", "content": self.build_user_prompt(text, examples)},
+            {"role": "user", "content": self.build_user_prompt(text, num_shots)},
         ]
