@@ -121,3 +121,6 @@ env/
 !/configs/zeroshot_deepseek.json
 !/configs/fewshot1_deepseek.json
 !/configs/fewshot3_deepseek.json
+!/configs/zeroshot_qwen.json
+!/configs/fewshot1_qwen.json
+!/configs/fewshot3_qwen.json

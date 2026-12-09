@@ -2,22 +2,22 @@
 
 ## 项目简介
 
-使用**DeepSeek-V3** 对生物医学英文句子做命名实体识别。对比0-shot、1-shot、3-shot三种提示方案。模型通过API推理，无需本地训练或加载权重。
+使用**DeepSeek-V3**和**Qwen2.5-72B**对生物医学英文句子做命名实体识别。对比0-shot、1-shot、3-shot三种提示方案。模型通过API推理，无需本地训练或加载权重。
 
 模型返回JSON实体列表。保存的预测记录包含原文`text`、预测实体`entities`和标准答案`gold`。每个实体包含`entity`与`type`。
 
 ## 数据集
 
-- 使用 **BC5CDR** 数据集，识别 Chemical（化学品）和 Disease（疾病）。数据集来源：[BigBio BC5CDR](https://huggingface.co/datasets/bigbio/bc5cdr)。
-- 三组均评估测试集前**500 条**，**950 个**标注实体。
-- 1-shot和3-shot的示例从训练集按随机种子**42**抽取。0-shot仅给出任务说明和输出格式。
+- 使用**BC5CDR**数据集，识别Chemical（化学品）和Disease（疾病）。数据集来源：[BigBio BC5CDR](https://huggingface.co/datasets/bigbio/bc5cdr)。
+- 各组均评估完整测试集**4797 条**，共**9236 个**标注实体（Chemical 4960、Disease 4276）。
+- 1-shot和3-shot的示例为从训练集人工挑选的固定样例，直接写在提示词中。0-shot仅给出任务说明和输出格式。
 
 ## 项目文件说明
 
 | 文件名 | 作用说明 |
 | :--- | :--- |
 | `main.py` | 实验入口，调用模型并保存预测和评估结果 |
-| `src/data_loader.py` | 读取数据集并抽取训练示例 |
+| `src/data_loader.py` | 读取数据集 |
 | `src/prompt_builder.py` | 构造任务指令和少样本提示 |
 | `src/llm_client.py` | 封装API调用和重试 |
 | `src/parser.py` | 解析模型回包并用json_repair修复异常 JSON |
@@ -44,18 +44,26 @@ python -m pip install -r requirements.txt
 python main.py --config configs/zeroshot_deepseek.json
 python main.py --config configs/fewshot1_deepseek.json
 python main.py --config configs/fewshot3_deepseek.json
+python main.py --config configs/zeroshot_qwen.json
+python main.py --config configs/fewshot1_qwen.json
+python main.py --config configs/fewshot3_qwen.json
 ```
 
 
 ## 实验结果
 
-| Prompt | Precision | Recall | Micro F1 | Chemical F1 | Disease F1 |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| 0-shot | 69.13% | 75.89% | 72.35% | 74.31% | 69.99% |
-| 1-shot | 69.05% | 75.16% | 71.98% | 74.03% | 69.62% |
-| 3-shot | 71.30% | 80.53% | **75.63%** | 77.33% | 73.63% |
+（实验改用完整测试集与固定示例后需重新运行，下表数字待重跑后更新。）
 
-三组温度均为0。相比0-shot，1-shot的Micro F1下降0.37个百分点，3-shot上升3.28个百分点。
+| 模型 | Prompt | Precision | Recall | Micro F1 | Chemical F1 | Disease F1 |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| DeepSeek-V3 | 0-shot | 待更新 | 待更新 | 待更新 | 待更新 | 待更新 |
+| DeepSeek-V3 | 1-shot | 待更新 | 待更新 | 待更新 | 待更新 | 待更新 |
+| DeepSeek-V3 | 3-shot | 待更新 | 待更新 | 待更新 | 待更新 | 待更新 |
+| Qwen2.5-72B | 0-shot | 待更新 | 待更新 | 待更新 | 待更新 | 待更新 |
+| Qwen2.5-72B | 1-shot | 待更新 | 待更新 | 待更新 | 待更新 | 待更新 |
+| Qwen2.5-72B | 3-shot | 待更新 | 待更新 | 待更新 | 待更新 | 待更新 |
+
+各组温度均为0。
 
 ## 查看结果
 
@@ -66,5 +74,6 @@ python main.py --config configs/fewshot3_deepseek.json
 ```bash
 # 在项目根目录运行
 cat results/{zeroshot,fewshot1,fewshot3}_deepseek/metrics.json
+cat results/{zeroshot,fewshot1,fewshot3}_qwen/metrics.json
 head -n 10 results/fewshot3_deepseek/predictions.jsonl
 ```
