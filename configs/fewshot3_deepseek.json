@@ -1,0 +1,15 @@
+{
+  "experiment_name": "fewshot3_deepseek",
+  "provider": "openrouter",
+  "model": "deepseek/deepseek-chat-v3-0324",
+  "base_url": "https://openrouter.ai/api/v1",
+  "env_key": "OPENROUTER_API_KEY",
+  "prompt_strategy": "fewshot",
+  "num_shots": 3,
+  "temperature": 0,
+  "max_tokens": 256,
+  "seed": 42,
+  "sample_size": 500,
+  "eval_split": "test",
+  "data_dir": "data/bc5cdr"
+}
