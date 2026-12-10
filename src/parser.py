@@ -1,3 +1,5 @@
+import json
+
 import json_repair
 
 from .data_loader import VALID_TYPES
@@ -22,13 +24,19 @@ class ResponseParser:
     def parse(self, raw):
         """解析模型输出，返回 [{"entity": str, "type": str}, ...]。"""
         cleaned = self.repair_json(raw)
-        if cleaned != (raw or "").strip():
-            self.repair_count += 1
 
-        obj = json_repair.loads(cleaned)
+        try:
+            obj = json.loads(cleaned)
+            repaired = False
+        except json.JSONDecodeError:
+            obj = json_repair.loads(cleaned)
+            repaired = isinstance(obj, dict) and isinstance(obj.get("entities"), list)
+
         if not isinstance(obj, dict) or not isinstance(obj.get("entities"), list):
             self.fail_count += 1
             return []
+        if repaired:
+            self.repair_count += 1
 
         entities = []
         for item in obj["entities"]:

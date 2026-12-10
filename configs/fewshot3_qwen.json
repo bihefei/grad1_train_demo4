@@ -8,7 +8,6 @@
   "num_shots": 3,
   "temperature": 0,
   "max_tokens": 256,
-  "seed": 42,
   "sample_size": 4797,
   "eval_split": "test",
   "data_dir": "data/bc5cdr"

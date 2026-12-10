@@ -5,7 +5,7 @@ import os
 REQUIRED_KEYS = (
     "experiment_name", "provider", "model", "base_url", "env_key",
     "prompt_strategy", "num_shots", "temperature", "max_tokens",
-    "seed", "sample_size", "eval_split", "data_dir",
+    "sample_size", "eval_split", "data_dir",
 )
 
 
@@ -46,5 +46,5 @@ class ConfigUtils:
     @staticmethod
     def summarize(cfg):
         keys = ("experiment_name", "provider", "model", "prompt_strategy",
-                "num_shots", "temperature", "seed", "sample_size")
+                "num_shots", "temperature", "sample_size")
         return ", ".join(f"{k}={cfg[k]}" for k in keys)
